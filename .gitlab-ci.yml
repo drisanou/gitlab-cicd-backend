@@ -1,0 +1,79 @@
+stages:
+  - check
+  - test
+  - build
+  - dockerize
+  - run
+
+variables:
+  IMAGE_NAME: time-converter
+  IMAGE_TAG: latest
+
+check:
+  stage: check
+  script:
+    - ls -al
+
+unit-test:
+  stage: test
+  image: eclipse-temurin:21.0.5_11-jdk-ubi9-minimal
+  script:
+    - chmod +x ./mvnw
+    - ./mvnw clean test
+
+build:
+  stage: build
+  image: eclipse-temurin:21.0.5_11-jdk-ubi9-minimal
+  script:
+    - chmod +x ./mvnw
+    - ./mvnw clean package spring-boot:repackage
+  needs:
+    - unit-test
+  artifacts:
+    paths:
+      - target
+
+generate-image:
+  stage: dockerize
+  image: docker:26.1.4
+  services:
+    - docker:26.1.4-dind
+  before_script:
+    - docker login -u $REGISTRY_USER -p $REGISTRY_PASSWORD
+  script:
+    - docker build -t $REGISTRY_USER/$IMAGE_NAME:$IMAGE_TAG .
+    - docker push $REGISTRY_USER/$IMAGE_NAME:$IMAGE_TAG
+
+test-image:
+  stage: dockerize
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy image --severity HIGH,CRITICAL $REGISTRY_USER/$IMAGE_NAME:$IMAGE_TAG
+  needs:
+    - generate-image
+
+
+
+#copy-configurations:
+#  stage: run
+#  before_script:
+#    - chmod 400 $SSH_KEY
+#  script:
+#    - scp -o StrictHostKeyChecking=no -i $SSH_KEY compose.yml $USERNAME@$SERVER:/tmp/compose.yml
+#
+#run-container:
+#  stage: run
+#  before_script:
+#    - chmod 400 $SSH_KEY
+#  script:
+#    - ssh -o StrictHostKeyChecking=no -i $SSH_KEY $USERNAME@$SERVER "docker compose -f /tmp/compose.yml up -d"
+#  needs:
+#    - copy-configurations
+#
+#prod server:
+#  stage: run
+#  script:
+#    - echo "run"
+#  when: manual

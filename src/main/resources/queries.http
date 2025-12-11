@@ -1,0 +1,15 @@
+### timestamp to date
+POST http://localhost:8089/api/convert
+Content-Type: application/json
+
+{
+  "timestamp": "1735978482"
+}
+
+###
+POST http://localhost:8080/api/convert
+Content-Type: application/json
+
+{
+  "datetime": "1970-01-21T03:12:58.482"
+}

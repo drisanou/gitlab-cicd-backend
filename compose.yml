@@ -1,0 +1,6 @@
+services:
+  time-converter:
+    image: simachille/time-converter:latest
+    container_name: time-converter
+    ports:
+      - 9089:8080
